@@ -1,113 +1,307 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Interactive Trigonometry</title>
-    <meta name="description" content="Interactive unit circle visualization showing sine, cosine, and tangent in real time.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-    <style>
-        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrigExplorer</title>
+  <meta name="description" content="Interactive trigonometry explorer — unit circle, wave plotter, and Fourier series.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset & base ──────────────────────────────── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-        body {
-            font-family: 'Inter', sans-serif;
-            background: #0d1117;
-            color: #c9d1d9;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            gap: 24px;
-        }
+    :root {
+      --bg:       #0d1117;
+      --panel:    #161b22;
+      --border:   rgba(255,255,255,0.07);
+      --text:     #c9d1d9;
+      --muted:    #484f58;
+      --sin:      #e05561;
+      --cos:      #4ea8de;
+      --tan:      #61c454;
+      --deg:      #f0c040;
+      --sum:      #c792ea;
+      --radius:   12px;
+    }
 
-        h1 {
-            font-size: 1.4rem;
-            font-weight: 600;
-            letter-spacing: 0.02em;
-            color: #e6edf3;
-        }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+      gap: 20px;
+    }
 
-        canvas {
-            border-radius: 16px;
-            background: #161b22;
-            box-shadow:
-                0 0 0 1px rgba(255,255,255,0.06),
-                0 8px 32px rgba(0,0,0,0.4);
-            cursor: crosshair;
-        }
+    /* ── Header ────────────────────────────────────── */
+    header {
+      text-align: center;
+    }
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #e6edf3;
+    }
+    header p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
 
-        .values {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 12px;
-            width: 600px;
-        }
+    /* ── Tab bar ───────────────────────────────────── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 8px 22px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn:hover  { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab-btn.active { color: #e6edf3;   background: rgba(255,255,255,0.09); }
 
-        .val-card {
-            background: #161b22;
-            border: 1px solid rgba(255,255,255,0.06);
-            border-radius: 10px;
-            padding: 12px 16px;
-            text-align: center;
-        }
+    /* ── Panels ────────────────────────────────────── */
+    .panel { display: none; flex-direction: column; align-items: center; gap: 18px; }
+    .panel.active { display: flex; }
 
-        .val-card .label {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            margin-bottom: 6px;
-        }
+    /* ── Canvas card ───────────────────────────────── */
+    canvas {
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: 0 0 0 1px var(--border), 0 8px 32px rgba(0,0,0,0.4);
+      cursor: crosshair;
+      display: block;
+    }
 
-        .val-card .number {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 1.1rem;
-            font-weight: 400;
-        }
+    /* ── Stat cards ────────────────────────────────── */
+    .stat-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 18px;
+      text-align: center;
+      min-width: 110px;
+    }
+    .stat-card .lbl {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 5px;
+    }
+    .stat-card .val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem;
+    }
+    .sin-card .lbl, .sin-card .val { color: var(--sin); }
+    .cos-card .lbl, .cos-card .val { color: var(--cos); }
+    .tan-card .lbl, .tan-card .val { color: var(--tan); }
+    .deg-card .lbl, .deg-card .val { color: var(--deg); }
 
-        .sin .label  { color: #e05561; }
-        .sin .number { color: #e05561; }
-        .cos .label  { color: #4ea8de; }
-        .cos .number { color: #4ea8de; }
-        .tan .label  { color: #61c454; }
-        .tan .number { color: #61c454; }
-        .deg .label  { color: #f0c040; }
-        .deg .number { color: #f0c040; }
+    /* ── Controls ──────────────────────────────────── */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      width: 100%;
+      max-width: 660px;
+    }
+    .ctrl-group {
+      display: grid;
+      grid-template-columns: 90px 1fr 60px;
+      align-items: center;
+      gap: 10px;
+    }
+    .ctrl-group label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: #21262d;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e6edf3;
+      cursor: pointer;
+    }
+    .ctrl-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--text);
+      text-align: right;
+    }
+    .section-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hint { font-size: 0.75rem; color: var(--muted); }
 
-        .hint {
-            font-size: 0.75rem;
-            color: #484f58;
-        }
+    /* wave color indicators */
+    .w1 label { color: var(--sin); }
+    .w2 label { color: var(--cos); }
 
-        @media (max-width: 640px) {
-            canvas { width: 95vw !important; height: 95vw !important; }
-            .values { width: 95vw; grid-template-columns: repeat(2, 1fr); }
-        }
-    </style>
+    /* ── Fourier waveform selector ─────────────────── */
+    .wave-selector {
+      display: flex;
+      gap: 8px;
+    }
+    .wave-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      padding: 6px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .wave-btn:hover  { color: var(--text); border-color: rgba(255,255,255,0.15); }
+    .wave-btn.active { color: #e6edf3; border-color: var(--cos); background: rgba(78,168,222,0.12); }
+
+    @media (max-width: 680px) {
+      canvas { width: 95vw !important; height: 95vw !important; }
+      .controls { max-width: 95vw; }
+    }
+  </style>
 </head>
 <body>
-    <h1>Interactive Unit Circle</h1>
-    <canvas id="trigCanvas" width="600" height="600"></canvas>
-    <div class="values">
-        <div class="val-card sin">
-            <div class="label">Sine</div>
-            <div class="number" id="sinVal">0.0000</div>
-        </div>
-        <div class="val-card cos">
-            <div class="label">Cosine</div>
-            <div class="number" id="cosVal">1.0000</div>
-        </div>
-        <div class="val-card tan">
-            <div class="label">Tangent</div>
-            <div class="number" id="tanVal">0.0000</div>
-        </div>
-        <div class="val-card deg">
-            <div class="label">Angle</div>
-            <div class="number" id="degVal">0.0°</div>
-        </div>
+
+<header>
+  <h1>TrigExplorer</h1>
+  <p>Interactive trigonometry — unit circle, wave plotter &amp; Fourier series</p>
+</header>
+
+<!-- Tab bar -->
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="circle">Unit Circle</button>
+  <button class="tab-btn"        data-tab="waves">Wave Plotter</button>
+  <button class="tab-btn"        data-tab="fourier">Fourier Series</button>
+</nav>
+
+<!-- ═══════════════════ UNIT CIRCLE ═══════════════════ -->
+<section class="panel active" id="tab-circle">
+  <canvas id="circleCanvas" width="600" height="600"></canvas>
+  <div class="stat-row">
+    <div class="stat-card sin-card"><div class="lbl">Sine</div><div class="val" id="sinVal">0.0000</div></div>
+    <div class="stat-card cos-card"><div class="lbl">Cosine</div><div class="val" id="cosVal">1.0000</div></div>
+    <div class="stat-card tan-card"><div class="lbl">Tangent</div><div class="val" id="tanVal">0.0000</div></div>
+    <div class="stat-card deg-card"><div class="lbl">Angle</div><div class="val" id="degVal">0.0°</div></div>
+  </div>
+  <p class="hint">Move your mouse over the circle &nbsp;·&nbsp; Lines show sin (red), cos (blue), tan (green)</p>
+</section>
+
+<!-- ═══════════════════ WAVE PLOTTER ═══════════════════ -->
+<section class="panel" id="tab-waves">
+  <canvas id="waveCanvas" width="660" height="320"></canvas>
+
+  <div class="controls">
+    <div class="section-label" style="color:var(--sin)">Wave 1 &nbsp; A·sin(f·x + φ)</div>
+    <div class="ctrl-group w1">
+      <label>Amplitude</label>
+      <input type="range" id="w1A" min="0.1" max="2" step="0.05" value="1">
+      <span class="ctrl-val" id="w1AVal">1.00</span>
     </div>
-    <p class="hint">Move your mouse over the circle</p>
-    <script src="trig.js"></script>
+    <div class="ctrl-group w1">
+      <label>Frequency</label>
+      <input type="range" id="w1F" min="0.25" max="5" step="0.25" value="1">
+      <span class="ctrl-val" id="w1FVal">1.00</span>
+    </div>
+    <div class="ctrl-group w1">
+      <label>Phase (°)</label>
+      <input type="range" id="w1P" min="-180" max="180" step="5" value="0">
+      <span class="ctrl-val" id="w1PVal">0°</span>
+    </div>
+
+    <div class="section-label" style="color:var(--cos);margin-top:6px">Wave 2 &nbsp; A·sin(f·x + φ)</div>
+    <div class="ctrl-group w2">
+      <label>Amplitude</label>
+      <input type="range" id="w2A" min="0.1" max="2" step="0.05" value="0.5">
+      <span class="ctrl-val" id="w2AVal">0.50</span>
+    </div>
+    <div class="ctrl-group w2">
+      <label>Frequency</label>
+      <input type="range" id="w2F" min="0.25" max="5" step="0.25" value="2">
+      <span class="ctrl-val" id="w2FVal">2.00</span>
+    </div>
+    <div class="ctrl-group w2">
+      <label>Phase (°)</label>
+      <input type="range" id="w2P" min="-180" max="180" step="5" value="0">
+      <span class="ctrl-val" id="w2PVal">0°</span>
+    </div>
+  </div>
+  <p class="hint">
+    <span style="color:var(--sin)">—</span> Wave 1 &nbsp;
+    <span style="color:var(--cos)">—</span> Wave 2 &nbsp;
+    <span style="color:var(--sum)">—</span> Sum
+  </p>
+</section>
+
+<!-- ═══════════════════ FOURIER SERIES ═══════════════════ -->
+<section class="panel" id="tab-fourier">
+  <canvas id="fourierCanvas" width="660" height="320"></canvas>
+
+  <div class="controls">
+    <div class="section-label">Waveform</div>
+    <div class="wave-selector">
+      <button class="wave-btn active" data-wave="square">Square</button>
+      <button class="wave-btn"        data-wave="sawtooth">Sawtooth</button>
+      <button class="wave-btn"        data-wave="triangle">Triangle</button>
+    </div>
+
+    <div class="section-label" style="margin-top:6px">Number of terms</div>
+    <div class="ctrl-group">
+      <label>Terms</label>
+      <input type="range" id="fourierN" min="1" max="30" step="1" value="5">
+      <span class="ctrl-val" id="fourierNVal">5</span>
+    </div>
+  </div>
+  <p class="hint">
+    <span style="color:var(--muted)">—</span> Target &nbsp;
+    <span style="color:var(--cos)">—</span> Approximation
+  </p>
+</section>
+
+<script src="trig.js"></script>
 </body>
 </html>

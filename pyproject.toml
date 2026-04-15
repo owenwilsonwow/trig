@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "trig-explorer"
+version = "0.1.0"
+description = "Interactive trigonometry toolkit — CLI, plots, animations, and a web visualiser"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.24",
+    "matplotlib>=3.7",
+]
+
+[project.scripts]
+trig = "trig_explorer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["trig_explorer*"]
